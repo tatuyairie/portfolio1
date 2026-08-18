@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Google Ads 分析ダッシュボード</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page:            #f9f9f7;
+    --surface-1:       #fcfcfb;
+    --text-primary:    #0b0b0b;
+    --text-secondary:  #52514e;
+    --text-muted:      #898781;
+    --gridline:        #e1e0d9;
+    --baseline:        #c3c2b7;
+    --border:          rgba(11,11,11,0.10);
+    --series-1:        #2a78d6;
+    --good:            #0ca30c;
+    --good-text:       #006300;
+    --warning:         #fab219;
+    --serious:         #ec835a;
+    --critical:        #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page:            #0d0d0d;
+      --surface-1:       #1a1a19;
+      --text-primary:    #ffffff;
+      --text-secondary:  #c3c2b7;
+      --text-muted:      #898781;
+      --gridline:        #2c2c2a;
+      --baseline:        #383835;
+      --border:          rgba(255,255,255,0.10);
+      --series-1:        #3987e5;
+      --good:            #0ca30c;
+      --good-text:       #0ca30c;
+      --warning:         #fab219;
+      --serious:         #ec835a;
+      --critical:        #e66767;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page:            #0d0d0d;
+    --surface-1:       #1a1a19;
+    --text-primary:    #ffffff;
+    --text-secondary:  #c3c2b7;
+    --text-muted:      #898781;
+    --gridline:        #2c2c2a;
+    --baseline:        #383835;
+    --border:          rgba(255,255,255,0.10);
+    --series-1:        #3987e5;
+    --good:            #0ca30c;
+    --good-text:       #0ca30c;
+    --warning:         #fab219;
+    --serious:         #ec835a;
+    --critical:        #e66767;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 80px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .subtitle { color: var(--text-secondary); margin: 0 0 24px; font-size: 13px; }
+
+  /* Upload zone */
+  #dropzone {
+    border: 2px dashed var(--baseline);
+    border-radius: 12px;
+    background: var(--surface-1);
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  #dropzone.drag { border-color: var(--series-1); background: color-mix(in srgb, var(--series-1) 8%, var(--surface-1)); }
+  #dropzone strong { color: var(--text-primary); }
+  #dropzone input { display: none; }
+  .drop-hint { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+  #filelist { margin-top: 14px; font-size: 12px; color: var(--text-secondary); text-align: left; max-width: 480px; margin-left: auto; margin-right: auto; }
+  #filelist div { padding: 3px 0; }
+  #resetBtn {
+    display: none;
+    margin-top: 14px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  #dashboard { display: none; margin-top: 28px; }
+
+  .section-title { font-size: 14px; font-weight: 600; margin: 32px 0 12px; color: var(--text-primary); }
+  .section-title:first-of-type { margin-top: 0; }
+
+  /* Stat tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .tile {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .tile .label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+  .tile .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .delta { font-size: 12px; margin-top: 4px; color: var(--text-muted); }
+  .tile .delta.up { color: var(--good-text); }
+  .tile .delta.down { color: var(--critical); }
+
+  .score-tile { display: flex; align-items: center; gap: 16px; }
+  .score-ring {
+    width: 64px; height: 64px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px; flex: none;
+    border: 4px solid var(--gridline);
+  }
+  .score-ring.good { border-color: var(--good); color: var(--good-text); }
+  .score-ring.warning { border-color: var(--warning); color: var(--text-primary); }
+  .score-ring.critical { border-color: var(--critical); color: var(--critical); }
+  .score-meta .label { font-size: 12px; color: var(--text-secondary); }
+  .score-meta .status { font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .score-meta .status.good { color: var(--good-text); }
+  .score-meta .status.warning { color: #8a5a00; }
+  .score-meta .status.critical { color: var(--critical); }
+
+  /* Charts */
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .chart-card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 16px 8px;
+    position: relative;
+  }
+  .chart-card .chart-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .chart-card .chart-total { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+  .chart-card svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart-line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .chart-dot { fill: var(--series-1); }
+  .chart-grid { stroke: var(--gridline); stroke-width: 1; }
+  .chart-axis-text { fill: var(--text-muted); font-size: 10px; }
+  .chart-crosshair { stroke: var(--baseline); stroke-width: 1; stroke-dasharray: 2 2; opacity: 0; pointer-events: none; }
+  .chart-hover-dot { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; opacity: 0; pointer-events: none; }
+  .chart-overlay { fill: transparent; }
+  .tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--text-primary);
+    color: var(--page);
+    font-size: 11px;
+    padding: 5px 8px;
+    border-radius: 5px;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, -100%);
+    transition: opacity .08s ease;
+    z-index: 5;
+  }
+
+  /* Tables */
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--gridline); }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .02em; }
+  td { font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: none; }
+  .num { text-align: right; }
+  details { margin-top: 4px; }
+  summary { cursor: pointer; font-size: 12.5px; color: var(--text-secondary); padding: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Google Ads 分析ダッシュボード</h1>
+  <p class="subtitle">Google Ads の「概要カード」エクスポート(CSV)をドラッグ&amp;ドロップすると、期間サマリー・推移グラフ・キャンペーン別実績を自動で表示します。</p>
+
+  <div id="dropzone">
+    <div><strong>CSVファイルをここにドラッグ&amp;ドロップ</strong>、またはクリックして選択</div>
+    <div class="drop-hint">対応ファイル: キャンペーン / 最も変化の大きい要素 / 最適化スコア / 期間 — の各CSV(まとめて選択可)</div>
+    <input type="file" id="fileInput" multiple accept=".csv">
+    <div id="filelist"></div>
+    <button id="resetBtn">読み込み直す</button>
+  </div>
+
+  <div id="dashboard">
+    <div class="section-title">期間サマリー</div>
+    <div class="tiles" id="tiles"></div>
+
+    <div class="section-title">日次推移</div>
+    <div class="charts" id="charts"></div>
+    <details><summary>日次データを表で見る</summary><div id="dailyTableWrap" style="margin-top:8px;"></div></details>
+
+    <div class="section-title">キャンペーン別実績</div>
+    <div id="campaignTableWrap"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- CSV parsing ----------
+  function parseCSV(text) {
+    text = text.replace(/^﻿/, "");
+    const rows = [];
+    let row = [], field = "", inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else inQuotes = false;
+        } else field += c;
+      } else {
+        if (c === '"') inQuotes = true;
+        else if (c === ",") { row.push(field); field = ""; }
+        else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+        else if (c === "\r") { /* skip */ }
+        else field += c;
+      }
+    }
+    if (field.length || row.length) { row.push(field); rows.push(row); }
+    return rows.filter(r => !(r.length === 1 && r[0].trim() === ""));
+  }
+
+  function rowsToObjects(rows) {
+    if (!rows.length) return [];
+    const headers = rows[0];
+    return rows.slice(1).map(r => {
+      const o = {};
+      headers.forEach((h, i) => { o[h] = r[i] !== undefined ? r[i] : ""; });
+      return o;
+    });
+  }
+
+  function parseNum(s) {
+    if (s == null) return 0;
+    const cleaned = String(s).replace(/[￥,%\s]/g, "");
+    const n = parseFloat(cleaned);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function parseJPDate(s) {
+    const m = String(s).match(/(\d+)年(\d+)月(\d+)日/);
+    if (!m) return null;
+    return { y: +m[1], mo: +m[2], d: +m[3], label: `${+m[2]}/${+m[3]}` };
+  }
+
+  // ---------- File type detection ----------
+  function detectType(headers) {
+    const h = headers.join(",");
+    if (h.includes("キャンペーンのステータス")) return "campaign";
+    if (headers.some(x => x.includes("(比較)"))) return "compare";
+    if (h.includes("最適化スコア")) return "score";
+    if (headers[0] === "日付") return "daily";
+    return "unknown";
+  }
+
+  // ---------- State ----------
+  const state = { campaign: [], compare: [], score: [], daily: [] };
+
+  const dropzone = document.getElementById("dropzone");
+  const fileInput = document.getElementById("fileInput");
+  const filelist = document.getElementById("filelist");
+  const resetBtn = document.getElementById("resetBtn");
+  const dashboard = document.getElementById("dashboard");
+
+  dropzone.addEventListener("click", (e) => { if (e.target !== resetBtn) fileInput.click(); });
+  dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+  dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("drag");
+    handleFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
+  resetBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    state.campaign = []; state.compare = []; state.score = []; state.daily = [];
+    filelist.innerHTML = ""; resetBtn.style.display = "none";
+    dashboard.style.display = "none"; fileInput.value = "";
+  });
+
+  function handleFiles(fileListObj) {
+    const files = Array.from(fileListObj).filter(f => f.name.toLowerCase().endsWith(".csv"));
+    if (!files.length) return;
+    let pending = files.length;
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rows = parseCSV(reader.result);
+        const type = rows.length ? detectType(rows[0]) : "unknown";
+        const objs = rowsToObjects(rows);
+        const line = document.createElement("div");
+        if (type === "unknown") {
+          line.textContent = `⚠ ${file.name} — 認識できない形式のためスキップしました`;
+        } else {
+          state[type] = state[type].concat(objs);
+          const names = { campaign: "キャンペーン", compare: "比較", score: "最適化スコア", daily: "期間" };
+          line.textContent = `✓ ${file.name} → ${names[type]} として読み込みました`;
+        }
+        filelist.appendChild(line);
+        pending--;
+        if (pending === 0) {
+          resetBtn.style.display = "inline-block";
+          render();
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+    });
+  }
+
+  // ---------- Rendering ----------
+  function fmtYen(n) { return "¥" + Math.round(n).toLocaleString("ja-JP"); }
+  function fmtNum(n) { return Math.round(n).toLocaleString("ja-JP"); }
+  function fmtPct(n) { return n.toFixed(2) + "%"; }
+
+  function statTile(label, value, deltaPct) {
+    const div = document.createElement("div");
+    div.className = "tile";
+    let deltaHtml = "";
+    if (deltaPct !== null && deltaPct !== undefined && isFinite(deltaPct)) {
+      const dir = deltaPct > 0 ? "up" : deltaPct < 0 ? "down" : "";
+      const arrow = deltaPct > 0 ? "▲" : deltaPct < 0 ? "▼" : "―";
+      deltaHtml = `<div class="delta ${dir}">${arrow} ${Math.abs(deltaPct).toFixed(1)}% (前期間比)</div>`;
+    }
+    div.innerHTML = `<div class="label">${label}</div><div class="value">${value}</div>${deltaHtml}`;
+    return div;
+  }
+
+  function render() {
+    dashboard.style.display = "block";
+    renderTiles();
+    renderCharts();
+    renderDailyTable();
+    renderCampaignTable();
+  }
+
+  function sumCompare(field) {
+    return state.compare.reduce((acc, r) => acc + parseNum(r[field]), 0);
+  }
+
+  function renderTiles() {
+    const tiles = document.getElementById("tiles");
+    tiles.innerHTML = "";
+
+    const daily = state.daily
+      .map(r => ({ date: parseJPDate(r["日付"]), clicks: parseNum(r["クリック数"]), impr: parseNum(r["表示回数"]), cost: parseNum(r["費用"]) }))
+      .filter(r => r.date);
+
+    const totalClicks = daily.reduce((a, r) => a + r.clicks, 0);
+    const totalImpr = daily.reduce((a, r) => a + r.impr, 0);
+    const totalCost = daily.reduce((a, r) => a + r.cost, 0);
+    const ctr = totalImpr > 0 ? (totalClicks / totalImpr) * 100 : 0;
+    const avgCpc = totalClicks > 0 ? totalCost / totalClicks : 0;
+
+    // Optimization score (average across campaigns present)
+    if (state.score.length) {
+      const scores = state.score.map(r => parseNum(r["最適化スコア"])).filter(n => !isNaN(n));
+      const avgScore = scores.reduce((a, b) => a + b, 0) / (scores.length || 1);
+      const status = avgScore >= 80 ? "good" : avgScore >= 50 ? "warning" : "critical";
+      const statusLabel = status === "good" ? "良好" : status === "warning" ? "改善余地あり" : "要対応";
+      const el = document.createElement("div");
+      el.className = "tile score-tile";
+      el.innerHTML = `
+        <div class="score-ring ${status}">${avgScore.toFixed(0)}%</div>
+        <div class="score-meta">
+          <div class="label">最適化スコア</div>
+          <div class="status ${status}">${statusLabel}</div>
+        </div>`;
+      tiles.appendChild(el);
+    }
+
+    // Deltas from compare file, if present
+    let costDelta = null, clicksDelta = null, interactionsDelta = null, avgCpcDelta = null;
+    if (state.compare.length) {
+      const costCur = sumCompare("費用"), costPrev = sumCompare("費用 (比較)");
+      const clicksCur = sumCompare("クリック数"), clicksPrev = sumCompare("クリック数 (比較)");
+      const interCur = sumCompare("インタラクション"), interPrev = sumCompare("インタラクション (比較)");
+      costDelta = costPrev > 0 ? ((costCur - costPrev) / costPrev) * 100 : null;
+      clicksDelta = clicksPrev > 0 ? ((clicksCur - clicksPrev) / clicksPrev) * 100 : null;
+      interactionsDelta = interPrev > 0 ? ((interCur - interPrev) / interPrev) * 100 : null;
+      const cpcCur = clicksCur > 0 ? costCur / clicksCur : 0;
+      const cpcPrev = clicksPrev > 0 ? costPrev / clicksPrev : 0;
+      avgCpcDelta = cpcPrev > 0 ? ((cpcCur - cpcPrev) / cpcPrev) * 100 : null;
+
+      tiles.appendChild(statTile("費用", fmtYen(costCur), costDelta));
+      tiles.appendChild(statTile("クリック数", fmtNum(clicksCur), clicksDelta));
+      tiles.appendChild(statTile("インタラクション", fmtNum(interCur), interactionsDelta));
+      tiles.appendChild(statTile("平均クリック単価", fmtYen(cpcCur), avgCpcDelta));
+    } else {
+      tiles.appendChild(statTile("費用", fmtYen(totalCost), null));
+      tiles.appendChild(statTile("クリック数", fmtNum(totalClicks), null));
+      tiles.appendChild(statTile("平均クリック単価", fmtYen(avgCpc), null));
+    }
+    tiles.appendChild(statTile("クリック率 (CTR)", fmtPct(ctr), null));
+    tiles.appendChild(statTile("表示回数", fmtNum(totalImpr), null));
+  }
+
+  // ---------- Small-multiple line charts ----------
+  function renderCharts() {
+    const container = document.getElementById("charts");
+    container.innerHTML = "";
+    const daily = state.daily
+      .map(r => ({
+        label: parseJPDate(r["日付"]) ? parseJPDate(r["日付"]).label : r["日付"],
+        clicks: parseNum(r["クリック数"]),
+        impr: parseNum(r["表示回数"]),
+        cost: parseNum(r["費用"]),
+        cpc: parseNum(r["平均クリック単価"])
+      }));
+    if (!daily.length) return;
+
+    const specs = [
+      { title: "費用", key: "cost", fmt: fmtYen, totalFmt: v => "合計 " + fmtYen(v), agg: "sum" },
+      { title: "クリック数", key: "clicks", fmt: fmtNum, totalFmt: v => "合計 " + fmtNum(v), agg: "sum" },
+      { title: "表示回数", key: "impr", fmt: fmtNum, totalFmt: v => "合計 " + fmtNum(v), agg: "sum" },
+      { title: "平均クリック単価", key: "cpc", fmt: fmtYen, totalFmt: v => "平均 " + fmtYen(v), agg: "avg" }
+    ];
+
+    specs.forEach(spec => {
+      const values = daily.map(d => d[spec.key]);
+      const total = spec.agg === "sum" ? values.reduce((a, b) => a + b, 0) : values.reduce((a, b) => a + b, 0) / values.length;
+      const card = document.createElement("div");
+      card.className = "chart-card";
+      card.innerHTML = `<div class="chart-title">${spec.title}</div><div class="chart-total">${spec.totalFmt(total)}</div>`;
+      const chartHost = document.createElement("div");
+      chartHost.style.position = "relative";
+      card.appendChild(chartHost);
+      container.appendChild(card);
+      buildLineChart(chartHost, daily.map(d => d.label), values, spec.fmt);
+    });
+  }
+
+  function buildLineChart(host, labels, values, fmt) {
+    const W = 560, H = 180, padL = 44, padR = 12, padT = 12, padB = 24;
+    const innerW = W - padL - padR, innerH = H - padT - padB;
+    const maxV = Math.max(...values, 1);
+    const minV = Math.min(...values, 0);
+    const range = maxV - minV || 1;
+
+    const xAt = i => padL + (labels.length > 1 ? (i / (labels.length - 1)) * innerW : innerW / 2);
+    const yAt = v => padT + innerH - ((v - minV) / range) * innerH;
+
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("preserveAspectRatio", "none");
+
+    // gridlines (4 horizontal)
+    const ticks = 4;
+    for (let t = 0; t <= ticks; t++) {
+      const v = minV + (range * t) / ticks;
+      const y = yAt(v);
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", padL); line.setAttribute("x2", W - padR);
+      line.setAttribute("y1", y); line.setAttribute("y2", y);
+      line.setAttribute("class", "chart-grid");
+      svg.appendChild(line);
+      const text = document.createElementNS(ns, "text");
+      text.setAttribute("x", padL - 6); text.setAttribute("y", y + 3);
+      text.setAttribute("text-anchor", "end");
+      text.setAttribute("class", "chart-axis-text");
+      text.textContent = fmt(v);
+      svg.appendChild(text);
+    }
+
+    // x labels (thin out if many points)
+    const step = Math.ceil(labels.length / 7);
+    labels.forEach((lab, i) => {
+      if (i % step !== 0 && i !== labels.length - 1) return;
+      const text = document.createElementNS(ns, "text");
+      text.setAttribute("x", xAt(i)); text.setAttribute("y", H - 6);
+      text.setAttribute("text-anchor", "middle");
+      text.setAttribute("class", "chart-axis-text");
+      text.textContent = lab;
+      svg.appendChild(text);
+    });
+
+    // line path
+    const path = document.createElementNS(ns, "path");
+    const d = values.map((v, i) => `${i === 0 ? "M" : "L"} ${xAt(i).toFixed(1)} ${yAt(v).toFixed(1)}`).join(" ");
+    path.setAttribute("d", d);
+    path.setAttribute("class", "chart-line");
+    svg.appendChild(path);
+
+    // rounded end cap dot at last point
+    const lastDot = document.createElementNS(ns, "circle");
+    lastDot.setAttribute("cx", xAt(values.length - 1));
+    lastDot.setAttribute("cy", yAt(values[values.length - 1]));
+    lastDot.setAttribute("r", 3);
+    lastDot.setAttribute("class", "chart-dot");
+    svg.appendChild(lastDot);
+
+    // crosshair + hover dot
+    const crosshair = document.createElementNS(ns, "line");
+    crosshair.setAttribute("y1", padT); crosshair.setAttribute("y2", H - padB);
+    crosshair.setAttribute("class", "chart-crosshair");
+    svg.appendChild(crosshair);
+    const hoverDot = document.createElementNS(ns, "circle");
+    hoverDot.setAttribute("r", 4);
+    hoverDot.setAttribute("class", "chart-hover-dot");
+    svg.appendChild(hoverDot);
+
+    const overlay = document.createElementNS(ns, "rect");
+    overlay.setAttribute("x", padL); overlay.setAttribute("y", padT);
+    overlay.setAttribute("width", innerW); overlay.setAttribute("height", innerH);
+    overlay.setAttribute("class", "chart-overlay");
+    svg.appendChild(overlay);
+
+    host.appendChild(svg);
+    const tooltip = document.createElement("div");
+    tooltip.className = "tooltip";
+    host.appendChild(tooltip);
+
+    function pointerMove(evt) {
+      const rect = svg.getBoundingClientRect();
+      const scaleX = W / rect.width;
+      const mx = (evt.clientX - rect.left) * scaleX;
+      let idx = 0, best = Infinity;
+      labels.forEach((_, i) => { const dx = Math.abs(xAt(i) - mx); if (dx < best) { best = dx; idx = i; } });
+      const x = xAt(idx), y = yAt(values[idx]);
+      crosshair.setAttribute("x1", x); crosshair.setAttribute("x2", x);
+      crosshair.style.opacity = 1;
+      hoverDot.setAttribute("cx", x); hoverDot.setAttribute("cy", y);
+      hoverDot.style.opacity = 1;
+      const scaleXr = rect.width / W, scaleYr = rect.height / H;
+      tooltip.style.left = (x * scaleXr) + "px";
+      tooltip.style.top = (y * scaleYr - 8) + "px";
+      tooltip.style.opacity = 1;
+      tooltip.textContent = `${labels[idx]}: ${fmt(values[idx])}`;
+    }
+    function pointerLeave() {
+      crosshair.style.opacity = 0;
+      hoverDot.style.opacity = 0;
+      tooltip.style.opacity = 0;
+    }
+    overlay.addEventListener("mousemove", pointerMove);
+    overlay.addEventListener("mouseleave", pointerLeave);
+    overlay.addEventListener("touchstart", e => pointerMove(e.touches[0]), { passive: true });
+    overlay.addEventListener("touchmove", e => pointerMove(e.touches[0]), { passive: true });
+  }
+
+  function renderDailyTable() {
+    const wrap = document.getElementById("dailyTableWrap");
+    if (!state.daily.length) { wrap.innerHTML = "<p style='color:var(--text-muted)'>データがありません</p>"; return; }
+    let html = "<table><thead><tr><th>日付</th><th class='num'>表示回数</th><th class='num'>クリック数</th><th class='num'>クリック率</th><th class='num'>平均クリック単価</th><th class='num'>費用</th></tr></thead><tbody>";
+    state.daily.forEach(r => {
+      const impr = parseNum(r["表示回数"]), clicks = parseNum(r["クリック数"]);
+      const ctr = impr > 0 ? (clicks / impr) * 100 : 0;
+      html += `<tr><td>${r["日付"]}</td><td class="num">${fmtNum(impr)}</td><td class="num">${fmtNum(clicks)}</td><td class="num">${fmtPct(ctr)}</td><td class="num">${fmtYen(parseNum(r["平均クリック単価"]))}</td><td class="num">${fmtYen(parseNum(r["費用"]))}</td></tr>`;
+    });
+    html += "</tbody></table>";
+    wrap.innerHTML = html;
+  }
+
+  function renderCampaignTable() {
+    const wrap = document.getElementById("campaignTableWrap");
+    if (!state.campaign.length) { wrap.innerHTML = "<p style='color:var(--text-muted)'>キャンペーンCSVが読み込まれていません</p>"; return; }
+    const scoreByName = {};
+    state.score.forEach(r => { scoreByName[r["キャンペーン名"]] = parseNum(r["最適化スコア"]); });
+    let html = "<table><thead><tr><th>キャンペーン名</th><th>ステータス</th><th class='num'>費用</th><th class='num'>クリック数</th><th class='num'>クリック率</th><th class='num'>最適化スコア</th></tr></thead><tbody>";
+    state.campaign.forEach(r => {
+      const name = r["キャンペーン名"];
+      const score = scoreByName[name];
+      html += `<tr><td>${name}</td><td>${r["キャンペーンのステータス"]}</td><td class="num">${fmtYen(parseNum(r["費用"]))}</td><td class="num">${fmtNum(parseNum(r["クリック数"]))}</td><td class="num">${r["クリック率"]}</td><td class="num">${score !== undefined ? score.toFixed(1) + "%" : "―"}</td></tr>`;
+    });
+    html += "</tbody></table>";
+    wrap.innerHTML = html;
+  }
+})();
+</script>
+</body>
+</html>

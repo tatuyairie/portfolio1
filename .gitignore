@@ -1,0 +1,14 @@
+# This git repo is rooted at the home directory. To avoid ever accidentally
+# tracking sensitive files (.ssh, shell history, credentials, etc.), ignore
+# everything by default and explicitly allow only the project paths below.
+/*
+
+!/.gitignore
+!/README.md
+!/readme.txt
+
+!/Desktop/
+/Desktop/*
+!/Desktop/仕事場/
+/Desktop/仕事場/*
+!/Desktop/仕事場/google-ads-dashboard/
